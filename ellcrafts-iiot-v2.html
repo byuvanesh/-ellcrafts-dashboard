@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ellcrafts — IIoT Command Suite</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Raleway:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap');
+
+:root {
+  --ec-red: #c0392b;
+  --ec-red-bright: #e74c3c;
+  --ec-gray: #7f8c8d;
+  --ec-gray-dark: #555e6b;
+  --bg-void: #060810;
+  --bg-deep: #090c18;
+  --bg-panel: #0e1220;
+  --bg-card: #121828;
+  --bg-hover: #171f30;
+  --border: rgba(192,57,43,0.15);
+  --border-gray: rgba(127,140,141,0.18);
+  --border-bright: rgba(192,57,43,0.4);
+  --text-primary: #f0f2f5;
+  --text-secondary: #8a9ab8;
+  --text-dim: #3d4f72;
+  --accent: #c0392b;
+  --accent2: #7f8c8d;
+  --glow-red: 0 0 24px rgba(192,57,43,0.5);
+  --glow-gray: 0 0 16px rgba(127,140,141,0.3);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; overflow:hidden; }
+body { font-family:'Raleway',sans-serif; background:var(--bg-void); color:var(--text-primary); }
+
+/* ── NOISE ── */
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:9999;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity:0.6;
+}
+
+/* ════════════════════════════
+   WELCOME SCREEN
+════════════════════════════ */
+#welcome-screen {
+  position:fixed; inset:0; z-index:800;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  background: radial-gradient(ellipse 80% 60% at 50% 40%, #1a0a08 0%, #060810 60%, #040610 100%);
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+#welcome-screen.out { opacity:0; visibility:hidden; pointer-events:none; }
+
+.welcome-grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(192,57,43,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(192,57,43,0.05) 1px, transparent 1px);
+  background-size:80px 80px;
+  animation: gridDrift 20s linear infinite;
+}
+@keyframes gridDrift { 0%{transform:translate(0,0)} 100%{transform:translate(80px,80px)} }
+
+.welcome-particles { position:absolute; inset:0; overflow:hidden; }
+.particle {
+  position:absolute; border-radius:50%;
+  background:rgba(192,57,43,0.6);
+  animation: particleFloat linear infinite;
+}
+
+/* ELLCRAFTS LOGO SVG ANIMATION */
+.welcome-logo-wrap {
+  position:relative; z-index:1;
+  display:flex; flex-direction:column; align-items:center;
+  animation: welcomeEnter 1.2s cubic-bezier(0.16,1,0.3,1) both;
+}
+@keyframes welcomeEnter { from{opacity:0;transform:scale(0.7) translateY(40px)} to{opacity:1;transform:scale(1) translateY(0)} }
+
+.ec-logo-svg {
+  width:200px; height:200px;
+  filter: drop-shadow(0 0 40px rgba(192,57,43,0.4));
+  animation: logoPulseWelcome 3s ease-in-out infinite;
+}
+@keyframes logoPulseWelcome {
+  0%,100%{ filter:drop-shadow(0 0 30px rgba(192,57,43,0.4)); }
+  50%{ filter:drop-shadow(0 0 60px rgba(192,57,43,0.7)) drop-shadow(0 0 100px rgba(192,57,43,0.2)); }
+}
+
+.welcome-brand {
+  margin-top:24px; text-align:center;
+  animation: fadeUp 1.2s ease 0.3s both;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+.welcome-name {
+  font-family:'Cinzel',serif; font-size:52px; font-weight:900;
+  letter-spacing:6px; text-transform:uppercase; line-height:1;
+}
+.welcome-name .ell { color:var(--ec-red); }
+.welcome-name .crafts { color:var(--ec-gray); }
+
+.welcome-tagline {
+  font-family:'Raleway',sans-serif; font-style:italic; font-size:18px;
+  color:var(--text-secondary); margin-top:8px; letter-spacing:2px;
+  font-weight:300;
+}
+
+.welcome-suite {
+  margin-top:20px;
+  font-family:'IBM Plex Mono',monospace; font-size:11px;
+  letter-spacing:6px; color:var(--ec-red); text-transform:uppercase;
+  opacity:0.7;
+  animation: fadeUp 1.2s ease 0.5s both;
+}
+
+.welcome-divider {
+  width:120px; height:1px; margin:28px 0;
+  background:linear-gradient(90deg,transparent,var(--ec-red),transparent);
+  animation: fadeUp 1.2s ease 0.6s both;
+}
+
+.welcome-enter-btn {
+  padding:16px 48px; border-radius:4px;
+  border:1px solid var(--ec-red);
+  background:rgba(192,57,43,0.08);
+  color:var(--ec-red); font-family:'IBM Plex Mono',monospace;
+  font-size:12px; font-weight:500; letter-spacing:4px; text-transform:uppercase;
+  cursor:pointer; transition:all 0.4s ease;
+  position:relative; overflow:hidden;
+  animation: fadeUp 1.2s ease 0.8s both;
+}
+.welcome-enter-btn::before {
+  content:''; position:absolute; inset:0;
+  background:var(--ec-red); transform:translateX(-101%);
+  transition:transform 0.4s ease;
+}
+.welcome-enter-btn:hover::before { transform:translateX(0); }
+.welcome-enter-btn:hover { color:#fff; box-shadow:var(--glow-red); }
+.welcome-enter-btn span { position:relative; z-index:1; }
+
+.welcome-version {
+  position:absolute; bottom:32px; left:50%; transform:translateX(-50%);
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  color:var(--text-dim); letter-spacing:3px;
+  animation: fadeUp 1.2s ease 1s both;
+}
+
+/* ════════════════════════════
+   LOGIN SCREEN
+════════════════════════════ */
+#login-screen {
+  position:fixed; inset:0; z-index:700;
+  display:flex; align-items:stretch;
+  opacity:0; visibility:hidden;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#login-screen.show { opacity:1; visibility:visible; }
+
+.login-left {
+  flex:1; position:relative; overflow:hidden;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  background: radial-gradient(ellipse 100% 80% at 40% 50%, #1c0808 0%, #0a0c16 70%);
+  padding:60px;
+}
+.login-left-grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(192,57,43,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(192,57,43,0.06) 1px, transparent 1px);
+  background-size:60px 60px;
+}
+.login-left-content { position:relative; z-index:1; text-align:center; }
+.login-left-logo {
+  width:160px; height:160px; margin:0 auto 32px;
+  filter:drop-shadow(0 0 40px rgba(192,57,43,0.5));
+  animation: logoPulseWelcome 3s ease-in-out infinite;
+}
+.login-left-title {
+  font-family:'Cinzel',serif; font-size:38px; font-weight:900;
+  letter-spacing:4px; line-height:1.1;
+}
+.login-left-title .ell { color:var(--ec-red); }
+.login-left-title .crafts { color:var(--ec-gray); }
+.login-left-sub {
+  font-family:'Raleway',sans-serif; font-style:italic; font-size:15px;
+  color:var(--text-secondary); margin-top:8px; font-weight:300;
+}
+.login-left-desc {
+  margin-top:40px; font-size:13px; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; letter-spacing:1px; line-height:1.8;
+  max-width:340px;
+}
+.login-left-desc span { color:var(--ec-red); }
+
+.login-features {
+  margin-top:40px; display:flex; flex-direction:column; gap:14px;
+  max-width:300px; text-align:left;
+}
+.login-feature-item {
+  display:flex; align-items:center; gap:12px;
+  font-size:12px; color:var(--text-secondary); font-family:'IBM Plex Mono',monospace;
+}
+.login-feature-dot {
+  width:6px; height:6px; border-radius:50%; flex-shrink:0;
+  background:var(--ec-red); box-shadow:var(--glow-red);
+}
+
+/* RIGHT FORM */
+.login-right {
+  width:480px; flex-shrink:0;
+  background:var(--bg-panel);
+  border-left:1px solid var(--border);
+  display:flex; flex-direction:column;
+  justify-content:center; padding:60px 48px;
+  position:relative;
+}
+.login-right::before {
+  content:''; position:absolute; top:0; left:0; bottom:0; width:2px;
+  background:linear-gradient(180deg,transparent,var(--ec-red),transparent);
+}
+
+.login-form-header { margin-bottom:36px; }
+.login-form-title {
+  font-family:'Cinzel',serif; font-size:22px; font-weight:700;
+  letter-spacing:3px; color:var(--text-primary);
+}
+.login-form-sub {
+  font-size:12px; color:var(--text-secondary);
+  font-family:'IBM Plex Mono',monospace; letter-spacing:1px; margin-top:6px;
+}
+
+/* ROLE SELECTOR */
+.role-selector { margin-bottom:28px; }
+.role-selector-label {
+  font-size:10px; letter-spacing:3px; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; text-transform:uppercase; margin-bottom:10px;
+  display:block;
+}
+.role-tabs { display:flex; gap:8px; }
+.role-tab {
+  flex:1; padding:10px 8px; border-radius:6px;
+  border:1px solid var(--border-gray);
+  background:transparent; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  letter-spacing:2px; text-transform:uppercase; cursor:pointer;
+  transition:all 0.25s ease; display:flex; flex-direction:column;
+  align-items:center; gap:4px;
+}
+.role-tab-icon { font-size:16px; }
+.role-tab:hover { border-color:var(--border-bright); color:var(--text-secondary); }
+.role-tab.active {
+  border-color:var(--ec-red); background:rgba(192,57,43,0.1);
+  color:var(--ec-red); box-shadow:var(--glow-red);
+}
+
+/* FORM FIELDS */
+.form-field { margin-bottom:20px; }
+.form-label {
+  display:block; font-size:10px; letter-spacing:3px;
+  color:var(--text-secondary); font-family:'IBM Plex Mono',monospace;
+  text-transform:uppercase; margin-bottom:8px;
+}
+.form-input-wrap { position:relative; }
+.form-input-icon {
+  position:absolute; left:14px; top:50%; transform:translateY(-50%);
+  font-size:14px; color:var(--text-dim); pointer-events:none;
+}
+.form-input {
+  width:100%; padding:14px 16px 14px 42px;
+  background:var(--bg-deep); border:1px solid var(--border-gray);
+  border-radius:8px; color:var(--text-primary);
+  font-family:'IBM Plex Mono',monospace; font-size:13px;
+  transition:all 0.3s ease; outline:none;
+}
+.form-input:focus {
+  border-color:var(--ec-red);
+  box-shadow:0 0 0 3px rgba(192,57,43,0.12), inset 0 0 20px rgba(192,57,43,0.03);
+}
+.form-input::placeholder { color:var(--text-dim); }
+
+/* USER LIST */
+.user-hint {
+  margin-bottom:20px; padding:12px 14px;
+  background:rgba(192,57,43,0.06); border:1px solid rgba(192,57,43,0.2);
+  border-radius:8px;
+}
+.user-hint-title {
+  font-size:9px; letter-spacing:3px; color:var(--ec-red);
+  font-family:'IBM Plex Mono',monospace; margin-bottom:8px;
+}
+.user-hint-list { display:flex; flex-direction:column; gap:6px; }
+.user-hint-item {
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:11px; font-family:'IBM Plex Mono',monospace; cursor:pointer;
+  padding:4px 0; transition:color 0.2s;
+}
+.user-hint-item:hover { color:var(--ec-red); }
+.user-hint-name { color:var(--text-secondary); }
+.user-hint-pass { color:var(--text-dim); }
+.user-hint-role {
+  font-size:9px; padding:2px 6px; border-radius:4px;
+  font-weight:700; letter-spacing:1px;
+}
+.role-admin-tag { background:rgba(192,57,43,0.2); color:var(--ec-red); }
+.role-op-tag { background:rgba(127,140,141,0.2); color:var(--ec-gray); }
+.role-view-tag { background:rgba(64,160,255,0.15); color:#40a0ff; }
+
+.form-remember {
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:24px; cursor:pointer;
+}
+.form-checkbox {
+  width:16px; height:16px; border-radius:4px;
+  border:1px solid var(--border-gray); background:var(--bg-deep);
+  display:flex; align-items:center; justify-content:center;
+  transition:all 0.2s; flex-shrink:0;
+}
+.form-checkbox.checked { background:var(--ec-red); border-color:var(--ec-red); }
+.form-remember-text {
+  font-size:11px; color:var(--text-secondary);
+  font-family:'IBM Plex Mono',monospace; letter-spacing:1px;
+}
+
+.login-submit-btn {
+  width:100%; padding:16px; border-radius:8px; border:none;
+  background:linear-gradient(135deg, var(--ec-red), #a93226);
+  color:#fff; font-family:'IBM Plex Mono',monospace;
+  font-size:12px; font-weight:500; letter-spacing:4px;
+  text-transform:uppercase; cursor:pointer;
+  transition:all 0.3s ease; position:relative; overflow:hidden;
+  box-shadow:var(--glow-red);
+}
+.login-submit-btn:hover { transform:translateY(-2px); box-shadow:0 12px 40px rgba(192,57,43,0.5); }
+.login-submit-btn::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);
+  transform:translateX(-100%); transition:0.5s ease;
+}
+.login-submit-btn:hover::after { transform:translateX(100%); }
+
+.login-error {
+  margin-top:12px; padding:10px 14px; border-radius:6px;
+  background:rgba(231,76,60,0.1); border:1px solid rgba(231,76,60,0.3);
+  color:#e74c3c; font-size:11px; font-family:'IBM Plex Mono',monospace;
+  display:none;
+}
+
+.login-back {
+  margin-top:20px; text-align:center;
+  font-size:11px; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; cursor:pointer;
+  transition:color 0.2s;
+}
+.login-back:hover { color:var(--ec-red); }
+
+/* ════════════════════════════
+   MAIN APP
+════════════════════════════ */
+#app {
+  display:none; height:100vh;
+  flex-direction:row; overflow:hidden;
+}
+#app.show { display:flex; }
+
+/* SIDEBAR */
+.sidebar {
+  width:256px; flex-shrink:0;
+  background:var(--bg-deep);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  position:relative; overflow:hidden;
+}
+.sidebar::after {
+  content:''; position:absolute; top:0; right:0; bottom:0; width:1px;
+  background:linear-gradient(180deg,transparent,var(--ec-red) 30%,var(--ec-red) 70%,transparent);
+  opacity:0.3;
+}
+
+.sidebar-header {
+  padding:20px 18px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.sidebar-logo-small {
+  width:40px; height:40px; flex-shrink:0;
+  filter:drop-shadow(0 0 10px rgba(192,57,43,0.5));
+}
+.sidebar-brand-name {
+  font-family:'Cinzel',serif; font-size:15px; font-weight:700;
+  letter-spacing:2px; line-height:1;
+}
+.sidebar-brand-name .ell { color:var(--ec-red); }
+.sidebar-brand-name .crafts { color:var(--ec-gray); }
+.sidebar-brand-sub {
+  font-size:9px; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; letter-spacing:2px; margin-top:3px;
+}
+
+.sidebar-nav { flex:1; padding:12px 10px; overflow-y:auto; }
+.nav-section {
+  font-size:9px; letter-spacing:3px; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; padding:10px 8px 5px;
+}
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; border-radius:8px; cursor:pointer;
+  transition:all 0.2s ease; color:var(--text-secondary);
+  font-size:13px; font-weight:500; margin-bottom:2px;
+  position:relative;
+}
+.nav-item:hover { background:var(--bg-hover); color:var(--text-primary); }
+.nav-item.active {
+  background:rgba(192,57,43,0.1); color:var(--ec-red);
+  border:1px solid rgba(192,57,43,0.25);
+}
+.nav-item.active::before {
+  content:''; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:3px; height:20px; background:var(--ec-red); border-radius:0 2px 2px 0;
+}
+.nav-icon { font-size:15px; width:20px; text-align:center; flex-shrink:0; }
+.nav-badge {
+  margin-left:auto; background:var(--ec-red); color:#fff;
+  font-size:9px; font-weight:700; border-radius:10px;
+  padding:2px 6px; font-family:'IBM Plex Mono',monospace;
+}
+.nav-lock {
+  margin-left:auto; font-size:12px; opacity:0.4;
+}
+.nav-item.locked { opacity:0.4; cursor:not-allowed; }
+.nav-item.locked:hover { background:transparent; color:var(--text-secondary); }
+
+.sidebar-user {
+  padding:14px 10px; border-top:1px solid var(--border);
+}
+.user-card {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 12px; border-radius:8px;
+  background:var(--bg-card); cursor:pointer;
+  transition:all 0.2s; border:1px solid transparent;
+}
+.user-card:hover { border-color:var(--border); }
+.user-avatar {
+  width:36px; height:36px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Cinzel',serif; font-weight:700; font-size:14px;
+}
+.avatar-admin { background:linear-gradient(135deg,#c0392b,#922b21); color:#fff; }
+.avatar-operator { background:linear-gradient(135deg,#7f8c8d,#566573); color:#fff; }
+.avatar-viewer { background:linear-gradient(135deg,#2980b9,#1a5276); color:#fff; }
+.user-info { flex:1; }
+.user-name { font-size:12px; font-weight:600; color:var(--text-primary); }
+.user-role {
+  font-size:9px; font-family:'IBM Plex Mono',monospace;
+  letter-spacing:2px; text-transform:uppercase; margin-top:2px;
+}
+.role-admin-color { color:var(--ec-red); }
+.role-op-color { color:var(--ec-gray); }
+.role-view-color { color:#40a0ff; }
+.user-logout {
+  font-size:16px; color:var(--text-dim); cursor:pointer;
+  transition:color 0.2s; padding:4px;
+}
+.user-logout:hover { color:var(--ec-red); }
+
+/* TOPBAR */
+.topbar {
+  height:62px; flex-shrink:0;
+  border-bottom:1px solid var(--border);
+  background:var(--bg-deep);
+  display:flex; align-items:center; gap:16px; padding:0 28px;
+}
+.topbar-title {
+  font-family:'Cinzel',serif; font-size:14px; font-weight:700;
+  letter-spacing:3px; flex:1; text-transform:uppercase; color:var(--text-primary);
+}
+.live-indicator {
+  display:flex; align-items:center; gap:7px;
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  color:#00c853; letter-spacing:2px;
+}
+.live-dot {
+  width:7px; height:7px; border-radius:50%;
+  background:#00c853; box-shadow:0 0 8px #00c853;
+  animation:livePulse 1.5s ease-in-out infinite;
+}
+@keyframes livePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+.topbar-clock {
+  font-family:'IBM Plex Mono',monospace; font-size:12px;
+  color:var(--text-secondary); letter-spacing:1px;
+}
+.topbar-alarm {
+  padding:7px 14px; border-radius:6px;
+  background:rgba(192,57,43,0.12); border:1px solid rgba(192,57,43,0.4);
+  color:var(--ec-red); font-size:10px; font-family:'IBM Plex Mono',monospace;
+  letter-spacing:1px; cursor:pointer; display:flex; align-items:center; gap:6px;
+  animation:alarmBlink 2s ease-in-out infinite;
+}
+@keyframes alarmBlink { 0%,100%{opacity:1} 50%{opacity:0.55} }
+.topbar-role-badge {
+  padding:5px 12px; border-radius:5px;
+  font-size:9px; font-family:'IBM Plex Mono',monospace;
+  letter-spacing:2px; text-transform:uppercase;
+}
+.badge-admin { background:rgba(192,57,43,0.15); color:var(--ec-red); border:1px solid rgba(192,57,43,0.3); }
+.badge-operator { background:rgba(127,140,141,0.15); color:var(--ec-gray); border:1px solid rgba(127,140,141,0.3); }
+.badge-viewer { background:rgba(64,160,255,0.1); color:#40a0ff; border:1px solid rgba(64,160,255,0.25); }
+
+/* MAIN CONTENT */
+.main-wrap { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.content { flex:1; overflow-y:auto; padding:22px 26px; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(192,57,43,0.3); border-radius:4px; }
+
+/* ── PANELS & CARDS ── */
+.panel {
+  background:var(--bg-card); border:1px solid var(--border-gray);
+  border-radius:12px; padding:20px; overflow:hidden;
+  transition:border-color 0.2s;
+}
+.panel:hover { border-color:var(--border-bright); }
+.panel-hdr {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:16px;
+}
+.panel-ttl {
+  font-family:'IBM Plex Mono',monospace; font-size:10px;
+  font-weight:500; letter-spacing:3px; color:var(--text-secondary);
+  text-transform:uppercase;
+}
+.panel-act {
+  font-size:10px; color:var(--ec-red); font-family:'IBM Plex Mono',monospace;
+  letter-spacing:1px; cursor:pointer; padding:4px 10px; border-radius:5px;
+  border:1px solid rgba(192,57,43,0.3); transition:all 0.2s;
+}
+.panel-act:hover { background:rgba(192,57,43,0.1); }
+
+/* KPI CARDS */
+.kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:20px; }
+.kpi-card {
+  background:var(--bg-card); border:1px solid var(--border-gray);
+  border-radius:12px; padding:18px; position:relative; overflow:hidden;
+  transition:all 0.3s ease; cursor:pointer;
+}
+.kpi-card:hover { transform:translateY(-2px); box-shadow:0 12px 40px rgba(0,0,0,0.5); }
+.kpi-card::after {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:2px;
+}
+.kpi-card.red::after { background:linear-gradient(90deg,transparent,var(--ec-red),transparent); }
+.kpi-card.gray::after { background:linear-gradient(90deg,transparent,var(--ec-gray),transparent); }
+.kpi-card.blue::after { background:linear-gradient(90deg,transparent,#40a0ff,transparent); }
+.kpi-card.green::after { background:linear-gradient(90deg,transparent,#00c853,transparent); }
+.kpi-card.amber::after { background:linear-gradient(90deg,transparent,#ffb300,transparent); }
+.kpi-label { font-size:9px; letter-spacing:3px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; margin-bottom:10px; }
+.kpi-value { font-family:'Cinzel',serif; font-size:28px; font-weight:700; line-height:1; margin-bottom:4px; }
+.kpi-value.red { color:var(--ec-red); }
+.kpi-value.gray { color:var(--ec-gray); }
+.kpi-value.blue { color:#40a0ff; }
+.kpi-value.green { color:#00c853; }
+.kpi-value.amber { color:#ffb300; }
+.kpi-unit { font-size:10px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; }
+.kpi-delta { margin-top:8px; font-size:10px; font-family:'IBM Plex Mono',monospace; }
+.kpi-delta.up { color:#00c853; }
+.kpi-delta.dn { color:var(--ec-red); }
+.kpi-delta.st { color:var(--ec-gray); }
+
+/* CHART */
+.chart-wrap { position:relative; }
+.h180 { height:180px; }
+.h220 { height:220px; }
+.h140 { height:140px; }
+
+/* STATUS DOT */
+.sdot {
+  width:9px; height:9px; border-radius:50%; flex-shrink:0;
+}
+.sdot.run { background:#00c853; box-shadow:0 0 8px #00c853; animation:livePulse 2s ease-in-out infinite; }
+.sdot.idle { background:#ffb300; box-shadow:0 0 8px #ffb300; }
+.sdot.fault { background:var(--ec-red); box-shadow:var(--glow-red); animation:livePulse 1s ease-in-out infinite; }
+
+/* STATUS TAG */
+.stag {
+  font-size:9px; font-family:'IBM Plex Mono',monospace;
+  letter-spacing:2px; padding:3px 8px; border-radius:5px;
+}
+.stag.run { background:rgba(0,200,83,0.1); color:#00c853; border:1px solid rgba(0,200,83,0.3); }
+.stag.idle { background:rgba(255,179,0,0.1); color:#ffb300; border:1px solid rgba(255,179,0,0.3); }
+.stag.fault { background:rgba(192,57,43,0.1); color:var(--ec-red); border:1px solid rgba(192,57,43,0.3); }
+
+/* MACHINE ITEM */
+.mach-item {
+  display:flex; align-items:center; gap:12px;
+  padding:11px 14px; border-radius:9px;
+  background:var(--bg-panel); border:1px solid var(--border-gray);
+  transition:all 0.2s; cursor:pointer; margin-bottom:8px;
+}
+.mach-item:hover { border-color:var(--border-bright); background:var(--bg-hover); }
+.mach-name { font-size:12px; font-weight:600; }
+.mach-id { font-size:9px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; letter-spacing:1px; margin-top:1px; }
+
+/* LOG */
+.log-item {
+  display:flex; align-items:flex-start; gap:10px;
+  padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.04);
+  font-family:'IBM Plex Mono',monospace; font-size:11px;
+}
+.log-time { color:var(--text-dim); width:56px; flex-shrink:0; }
+.log-lv {
+  flex-shrink:0; padding:1px 6px; border-radius:4px;
+  font-size:9px; font-weight:700; letter-spacing:1px; text-transform:uppercase;
+}
+.lv-info { background:rgba(64,160,255,0.12); color:#40a0ff; }
+.lv-warn { background:rgba(255,179,0,0.12); color:#ffb300; }
+.lv-err { background:rgba(192,57,43,0.12); color:var(--ec-red); }
+.lv-ok { background:rgba(0,200,83,0.12); color:#00c853; }
+.log-msg { color:var(--text-secondary); flex:1; line-height:1.5; }
+
+/* ALERT */
+.al-item {
+  padding:12px 14px; border-radius:9px;
+  border-left:3px solid; margin-bottom:8px;
+}
+.al-item.crit { background:rgba(192,57,43,0.07); border-color:var(--ec-red); }
+.al-item.warn { background:rgba(255,179,0,0.07); border-color:#ffb300; }
+.al-item.info-al { background:rgba(64,160,255,0.07); border-color:#40a0ff; }
+.al-title { font-size:12px; font-weight:600; margin-bottom:3px; }
+.al-title.crit { color:var(--ec-red); }
+.al-title.warn { color:#ffb300; }
+.al-title.info-al { color:#40a0ff; }
+.al-desc { font-size:11px; color:var(--text-secondary); font-family:'IBM Plex Mono',monospace; }
+.al-time { font-size:10px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; margin-top:4px; }
+
+/* GAUGE */
+.gauge-wrap { display:flex; flex-direction:column; align-items:center; }
+.gauge-pos { position:relative; }
+.gauge-inner {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.gauge-val { font-family:'Cinzel',serif; font-size:20px; font-weight:700; line-height:1; }
+.gauge-unit { font-size:9px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; margin-top:1px; }
+.gauge-name { font-size:9px; color:var(--text-secondary); font-family:'IBM Plex Mono',monospace; letter-spacing:2px; margin-top:6px; text-transform:uppercase; }
+
+/* MODAL */
+.modal-bg {
+  position:fixed; inset:0; background:rgba(0,0,0,0.75);
+  z-index:600; display:flex; align-items:center; justify-content:center;
+  opacity:0; visibility:hidden; transition:all 0.3s;
+}
+.modal-bg.open { opacity:1; visibility:visible; }
+.modal {
+  background:var(--bg-panel); border:1px solid var(--border-bright);
+  border-radius:14px; padding:30px; width:500px; max-width:90vw;
+  transform:scale(0.9); transition:transform 0.3s;
+}
+.modal-bg.open .modal { transform:scale(1); }
+.modal-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+.modal-title { font-family:'Cinzel',serif; font-size:14px; font-weight:700; letter-spacing:2px; }
+.modal-x { cursor:pointer; color:var(--text-dim); font-size:20px; transition:color 0.2s; }
+.modal-x:hover { color:var(--ec-red); }
+
+/* PERMISSION GATE */
+.access-denied {
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; height:400px; text-align:center;
+}
+.access-denied-icon { font-size:60px; opacity:0.3; margin-bottom:20px; }
+.access-denied-title {
+  font-family:'Cinzel',serif; font-size:18px; font-weight:700;
+  letter-spacing:3px; color:var(--text-secondary); margin-bottom:8px;
+}
+.access-denied-sub {
+  font-size:12px; color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; letter-spacing:1px;
+}
+
+/* ANIMATIONS */
+@keyframes fadeInUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.fi { animation:fadeInUp 0.45s ease both; }
+.fi1 { animation-delay:0.1s; }
+.fi2 { animation-delay:0.2s; }
+.fi3 { animation-delay:0.3s; }
+@keyframes valFlash { 0%{opacity:1} 30%{opacity:0.3;transform:scale(0.95)} 100%{opacity:1;transform:scale(1)} }
+.flash { animation:valFlash 0.35s ease; }
+
+/* PROGRESS BAR */
+.prog-bar-wrap { margin-bottom:14px; }
+.prog-labels { display:flex; justify-content:space-between; margin-bottom:5px; }
+.prog-key { font-size:11px; color:var(--text-secondary); font-family:'IBM Plex Mono',monospace; }
+.prog-val-label { font-family:'Cinzel',serif; font-size:13px; font-weight:700; }
+.prog-track { height:5px; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden; }
+.prog-fill { height:100%; border-radius:4px; transition:width 1s ease; }
+
+/* ELLCRAFTS LOGO SVG INLINE */
+.ec-svg-logo { display:block; }
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════ WELCOME SCREEN ══════════════ -->
+<div id="welcome-screen">
+  <div class="welcome-grid"></div>
+  <div class="welcome-particles" id="particles"></div>
+
+  <div class="welcome-logo-wrap">
+    <!-- Ellcrafts Logo SVG — built from the actual brand: circle split red/gray + "ellcrafts" wordmark -->
+    <svg class="ec-logo-svg" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+      <!-- Outer circle ring -->
+      <circle cx="120" cy="110" r="90" fill="none" stroke="#7f8c8d" stroke-width="6" stroke-dasharray="420 60" opacity="0.5"/>
+      <!-- Gray half-circle (left) -->
+      <path d="M120,30 A80,80 0 0,0 120,190 L120,30 Z" fill="#7f8c8d"/>
+      <!-- Red quarter-circle (top-right) -->
+      <path d="M120,30 A80,80 0 0,1 200,110 L120,110 Z" fill="#c0392b"/>
+      <!-- Gray quarter-arc outline bottom-right -->
+      <path d="M200,110 A80,80 0 0,1 120,190" fill="none" stroke="#7f8c8d" stroke-width="6" stroke-linecap="round"/>
+      <!-- Center divider line -->
+      <line x1="120" y1="28" x2="120" y2="192" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+      <!-- Horizontal short divider -->
+      <line x1="120" y1="110" x2="128" y2="110" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+      <!-- Glow ring animated -->
+      <circle cx="120" cy="110" r="96" fill="none" stroke="#c0392b" stroke-width="1.5" opacity="0.25">
+        <animate attributeName="r" values="90;100;90" dur="3s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.25;0.05;0.25" dur="3s" repeatCount="indefinite"/>
+      </circle>
+    </svg>
+
+    <div class="welcome-brand">
+      <div class="welcome-name">
+        <span class="ell">ell</span><span class="crafts">crafts</span>
+      </div>
+      <div class="welcome-tagline">solutions, forever...</div>
+    </div>
+
+    <div class="welcome-suite">IIoT Command Suite · v3.1</div>
+    <div class="welcome-divider"></div>
+    <button class="welcome-enter-btn" onclick="goToLogin()">
+      <span>Enter Platform →</span>
+    </button>
+  </div>
+
+  <div class="welcome-version">© 2025 ELLCRAFTS · INDUSTRIAL IOT DIVISION</div>
+</div>
+
+<!-- ══════════════ LOGIN SCREEN ══════════════ -->
+<div id="login-screen">
+  <div class="login-left">
+    <div class="login-left-grid"></div>
+    <div class="login-left-content">
+      <svg class="login-left-logo" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="120" cy="110" r="90" fill="none" stroke="#7f8c8d" stroke-width="5" stroke-dasharray="420 60" opacity="0.4"/>
+        <path d="M120,30 A80,80 0 0,0 120,190 L120,30 Z" fill="#7f8c8d"/>
+        <path d="M120,30 A80,80 0 0,1 200,110 L120,110 Z" fill="#c0392b"/>
+        <path d="M200,110 A80,80 0 0,1 120,190" fill="none" stroke="#7f8c8d" stroke-width="5" stroke-linecap="round"/>
+        <line x1="120" y1="28" x2="120" y2="192" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity="0.9"/>
+        <circle cx="120" cy="110" r="96" fill="none" stroke="#c0392b" stroke-width="1" opacity="0.2">
+          <animate attributeName="r" values="90;100;90" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.2;0.05;0.2" dur="3s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+
+      <div class="login-left-title">
+        <span class="ell">ell</span><span class="crafts">crafts</span>
+      </div>
+      <div class="login-left-sub">solutions, forever...</div>
+
+      <div class="login-features">
+        <div class="login-feature-item"><div class="login-feature-dot"></div>Real-time sensor monitoring & alerts</div>
+        <div class="login-feature-item"><div class="login-feature-dot"></div>JWT-secured role-based access control</div>
+        <div class="login-feature-item"><div class="login-feature-dot"></div>Live MQTT data visualization</div>
+        <div class="login-feature-item"><div class="login-feature-dot"></div>Predictive maintenance analytics</div>
+        <div class="login-feature-item"><div class="login-feature-dot"></div>Multi-machine fleet management</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-form-header">
+      <div class="login-form-title">Secure Access</div>
+      <div class="login-form-sub">Authenticate to enter the command suite</div>
+    </div>
+
+    <div class="role-selector">
+      <span class="role-selector-label">Select Access Level</span>
+      <div class="role-tabs">
+        <button class="role-tab active" id="tab-admin" onclick="selRole('admin')">
+          <span class="role-tab-icon">⬡</span>Admin
+        </button>
+        <button class="role-tab" id="tab-operator" onclick="selRole('operator')">
+          <span class="role-tab-icon">⚙</span>Operator
+        </button>
+        <button class="role-tab" id="tab-viewer" onclick="selRole('viewer')">
+          <span class="role-tab-icon">◈</span>Viewer
+        </button>
+      </div>
+    </div>
+
+    <div class="user-hint">
+      <div class="user-hint-title">Demo Credentials — Click to Fill</div>
+      <div class="user-hint-list" id="demo-users"></div>
+    </div>
+
+    <div class="form-field">
+      <label class="form-label">Username</label>
+      <div class="form-input-wrap">
+        <span class="form-input-icon">◉</span>
+        <input class="form-input" id="inp-user" type="text" placeholder="username">
+      </div>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Password</label>
+      <div class="form-input-wrap">
+        <span class="form-input-icon">◈</span>
+        <input class="form-input" id="inp-pass" type="password" placeholder="••••••••">
+      </div>
+    </div>
+
+    <div class="form-remember" onclick="toggleRemember()">
+      <div class="form-checkbox" id="cb-remember"></div>
+      <span class="form-remember-text">Keep me signed in (EncryptedStorage)</span>
+    </div>
+
+    <button class="login-submit-btn" onclick="doLogin()">AUTHENTICATE →</button>
+    <div class="login-error" id="login-err">⚠ Invalid credentials. Access denied.</div>
+    <div class="login-back" onclick="goBack()">← Back to Welcome</div>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN APP ══════════════ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <svg class="sidebar-logo-small" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+        <path d="M120,30 A80,80 0 0,0 120,190 L120,30 Z" fill="#7f8c8d"/>
+        <path d="M120,30 A80,80 0 0,1 200,110 L120,110 Z" fill="#c0392b"/>
+        <path d="M200,110 A80,80 0 0,1 120,190" fill="none" stroke="#7f8c8d" stroke-width="5" stroke-linecap="round"/>
+        <line x1="120" y1="28" x2="120" y2="192" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+      </svg>
+      <div>
+        <div class="sidebar-brand-name"><span class="ell">ell</span><span class="crafts">crafts</span></div>
+        <div class="sidebar-brand-sub">IIoT Suite v3.1</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebar-nav"></nav>
+
+    <div class="sidebar-user">
+      <div class="user-card">
+        <div class="user-avatar" id="u-avatar"></div>
+        <div class="user-info">
+          <div class="user-name" id="u-name"></div>
+          <div class="user-role" id="u-role"></div>
+        </div>
+        <div class="user-logout" onclick="logout()" title="Logout">⏻</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-wrap">
+    <div class="topbar">
+      <div class="topbar-title" id="page-ttl">DASHBOARD</div>
+      <div class="live-indicator"><div class="live-dot"></div>LIVE</div>
+      <div class="topbar-clock" id="clock">--:--:--</div>
+      <div class="topbar-alarm" onclick="openAlerts()">🔴 FAULT — MCH-003</div>
+      <div class="topbar-role-badge" id="role-badge"></div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<!-- ALERT MODAL -->
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title">⚠ ACTIVE ALERTS</div>
+      <div class="modal-x" onclick="closeAlerts()">✕</div>
+    </div>
+    <div class="al-item crit"><div class="al-title crit">⬡ CRITICAL — MCH-003 FAULT</div><div class="al-desc">Vibration 8.9 mm/s — threshold exceeded (7.5 limit)</div><div class="al-time">14:32:18 · Stamping Press Line C</div></div>
+    <div class="al-item warn"><div class="al-title warn">⚡ HIGH TEMP — MCH-001</div><div class="al-desc">Core temperature 87°C approaching 90°C limit</div><div class="al-time">14:28:04 · CNC Machining Center</div></div>
+    <div class="al-item info-al"><div class="al-title info-al">ℹ MAINTENANCE — MCH-005</div><div class="al-desc">Predictive service due in 48h based on cycle count</div><div class="al-time">14:15:00 · Assembly Robot Arm</div></div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════
+   DATA & STATE
+══════════════════════════════════ */
+const USERS = [
+  { username:'ec_admin',   password:'admin123',  role:'admin',    name:'E.C. Admin',    dept:'Systems',  avatar:'A' },
+  { username:'rajan_ops',  password:'ops456',    role:'operator', name:'Rajan Kumar',   dept:'Floor-A',  avatar:'R' },
+  { username:'priya_ops',  password:'ops789',    role:'operator', name:'Priya Devi',    dept:'Floor-B',  avatar:'P' },
+  { username:'viewer01',   password:'view111',   role:'viewer',   name:'View User 01',  dept:'Mgmt',     avatar:'V' },
+];
+
+const MACHINES = [
+  { id:'MCH-001', name:'CNC Machining Center',  status:'running', temp:87.2, vib:2.1, pres:4.3, type:'CNC', oee:96.4, cycles:12847 },
+  { id:'MCH-002', name:'Hydraulic Press Unit',  status:'idle',    temp:42.1, vib:0.4, pres:6.1, type:'Press', oee:88.2, cycles:8234 },
+  { id:'MCH-003', name:'Stamping Press Line C', status:'fault',   temp:95.4, vib:8.9, pres:2.1, type:'Stamp', oee:72.1, cycles:15023 },
+  { id:'MCH-004', name:'Conveyor System Alpha', status:'running', temp:38.0, vib:1.2, pres:1.8, type:'Conv',  oee:98.1, cycles:43200 },
+  { id:'MCH-005', name:'Assembly Robot Arm',    status:'running', temp:55.7, vib:1.8, pres:3.2, type:'Robot', oee:94.7, cycles:22100 },
+];
+
+const LIVE = { temp:87.2, pres:4.3, vib:2.1, curr:142, eff:94.7 };
+let currentUser = null, selectedRole = 'admin', remember = false;
+let charts = {}, liveTimer = null, clockTimer = null;
+
+const NAV_ITEMS = {
+  admin: [
+    { id:'dash1',    icon:'⬡', label:'Operations',   section:'DASHBOARDS' },
+    { id:'dash2',    icon:'◉', label:'Energy',        section:null },
+    { id:'dash3',    icon:'◫', label:'Analytics',     section:null },
+    { id:'dash4',    icon:'⊞', label:'Maintenance',   section:null },
+    { id:'dash5',    icon:'◈', label:'Quality',       section:null },
+    { id:'machines', icon:'⚙', label:'Machines',      section:'MANAGEMENT', badge:'1' },
+    { id:'sensors',  icon:'≋', label:'Sensors',       section:null },
+    { id:'logs',     icon:'≡', label:'System Logs',   section:null },
+    { id:'alerts',   icon:'⚠', label:'Alerts',        section:null, badge:'3' },
+    { id:'users',    icon:'⊕', label:'User Mgmt',     section:null },
+    { id:'config',   icon:'⊙', label:'Config',        section:'SYSTEM' },
+  ],
+  operator: [
+    { id:'dash1', icon:'⬡', label:'Operations', section:'DASHBOARDS' },
+    { id:'dash2', icon:'◉', label:'Energy',     section:null },
+    { id:'machines',icon:'⚙',label:'Machines',  section:'OPERATIONS' },
+    { id:'sensors', icon:'≋', label:'Sensors',  section:null },
+    { id:'logs',    icon:'≡', label:'Logs',     section:null },
+    { id:'alerts',  icon:'⚠', label:'Alerts',  section:null, badge:'3' },
+    { id:'dash3',   icon:'◫', label:'Analytics',section:null, locked:true },
+    { id:'users',   icon:'⊕', label:'User Mgmt',section:null, locked:true },
+    { id:'config',  icon:'⊙', label:'Config',  section:null, locked:true },
+  ],
+  viewer: [
+    { id:'dash1', icon:'⬡', label:'Operations', section:'DASHBOARDS' },
+    { id:'machines',icon:'⚙',label:'Machines',  section:'VIEW ONLY', locked:true },
+    { id:'sensors', icon:'≋', label:'Sensors',  section:null, locked:true },
+    { id:'logs',    icon:'≡', label:'Logs',     section:null, locked:true },
+    { id:'alerts',  icon:'⚠', label:'Alerts',  section:null, locked:true },
+    { id:'dash3',   icon:'◫', label:'Analytics',section:null, locked:true },
+    { id:'config',  icon:'⊙', label:'Config',  section:null, locked:true },
+  ]
+};
+
+/* ══════════════════════════════════
+   WELCOME
+══════════════════════════════════ */
+// Generate particles
+(function(){
+  const w=document.getElementById('particles');
+  for(let i=0;i<20;i++){
+    const d=document.createElement('div');
+    d.className='particle';
+    const s=Math.random()*4+2;
+    d.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;
+    top:${Math.random()*100}%;
+    animation-duration:${Math.random()*15+10}s;
+    animation-delay:${-Math.random()*15}s;
+    opacity:${Math.random()*0.5+0.2}`;
+    d.style.animationName='none';
+    w.appendChild(d);
+  }
+})();
+
+function goToLogin() {
+  document.getElementById('welcome-screen').classList.add('out');
+  setTimeout(()=>{
+    document.getElementById('login-screen').classList.add('show');
+    buildDemoUsers();
+  },500);
+}
+function goBack() {
+  document.getElementById('login-screen').classList.remove('show');
+  setTimeout(()=>{
+    document.getElementById('welcome-screen').classList.remove('out');
+  },400);
+}
+
+/* ══════════════════════════════════
+   LOGIN
+══════════════════════════════════ */
+function selRole(r) {
+  selectedRole = r;
+  ['admin','operator','viewer'].forEach(x=>{
+    document.getElementById('tab-'+x).classList.toggle('active',x===r);
+  });
+  buildDemoUsers();
+}
+
+function buildDemoUsers() {
+  const filtered = USERS.filter(u=>u.role===selectedRole);
+  const container = document.getElementById('demo-users');
+  container.innerHTML = filtered.map(u=>`
+    <div class="user-hint-item" onclick="fillUser('${u.username}','${u.password}')">
+      <span class="user-hint-name">${u.username}</span>
+      <span class="user-hint-pass">${u.password}</span>
+      <span class="user-hint-role role-${u.role}-tag">${u.role.toUpperCase()}</span>
+    </div>`).join('');
+}
+
+function fillUser(u,p) {
+  document.getElementById('inp-user').value=u;
+  document.getElementById('inp-pass').value=p;
+}
+
+function toggleRemember() {
+  remember=!remember;
+  document.getElementById('cb-remember').classList.toggle('checked',remember);
+}
+
+function doLogin() {
+  const u=document.getElementById('inp-user').value.trim();
+  const p=document.getElementById('inp-pass').value;
+  const err=document.getElementById('login-err');
+  const found = USERS.find(x=>x.username===u && x.password===p && x.role===selectedRole);
+  if(!found) { err.style.display='block'; return; }
+  err.style.display='none';
+  currentUser = found;
+
+  // Set sidebar
+  document.getElementById('u-name').textContent=found.name;
+  document.getElementById('u-role').textContent=found.role.toUpperCase()+' — '+found.dept;
+  document.getElementById('u-role').className='user-role role-'+found.role+'-color';
+  document.getElementById('u-avatar').textContent=found.avatar;
+  document.getElementById('u-avatar').className='user-avatar avatar-'+found.role;
+  document.getElementById('role-badge').textContent=found.role.toUpperCase();
+  document.getElementById('role-badge').className='topbar-role-badge badge-'+found.role;
+
+  buildNav();
+  document.getElementById('login-screen').classList.remove('show');
+  document.getElementById('app').classList.add('show');
+  startClock();
+  navigateTo('dash1');
+  startLive();
+}
+
+function logout() {
+  clearInterval(liveTimer); clearInterval(clockTimer);
+  destroyCharts();
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login-screen').classList.add('show');
+  document.getElementById('inp-pass').value='';
+  currentUser=null;
+}
+
+/* ══════════════════════════════════
+   NAV
+══════════════════════════════════ */
+let activeNav='dash1';
+function buildNav() {
+  const items = NAV_ITEMS[currentUser.role];
+  let html='';
+  items.forEach(item=>{
+    if(item.section) html+=`<div class="nav-section">${item.section}</div>`;
+    const locked=item.locked?'locked':'';
+    html+=`<div class="nav-item ${locked}" id="nav-${item.id}" onclick="navClick('${item.id}',${!!item.locked})">
+      <span class="nav-icon">${item.icon}</span> ${item.label}
+      ${item.badge?`<span class="nav-badge">${item.badge}</span>`:''}
+      ${item.locked?`<span class="nav-lock">🔒</span>`:''}
+    </div>`;
+  });
+  document.getElementById('sidebar-nav').innerHTML=html;
+}
+
+function navClick(id, locked) {
+  if(locked) { showDenied(); return; }
+  navigateTo(id);
+}
+
+function navigateTo(id) {
+  activeNav=id;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById('nav-'+id);
+  if(el) el.classList.add('active');
+  destroyCharts();
+  clearInterval(liveTimer);
+
+  const titles={
+    dash1:'OPERATIONS DASHBOARD', dash2:'ENERGY MONITORING',
+    dash3:'ANALYTICS & TRENDS', dash4:'MAINTENANCE PLANNER',
+    dash5:'QUALITY CONTROL', machines:'MACHINE CONTROL',
+    sensors:'SENSOR NETWORK', logs:'SYSTEM EVENT LOG',
+    alerts:'ALERT MANAGEMENT', users:'USER MANAGEMENT', config:'CONFIGURATION'
+  };
+  document.getElementById('page-ttl').textContent=titles[id]||id.toUpperCase();
+
+  const pages={
+    dash1:renderOps, dash2:renderEnergy, dash3:renderAnalytics,
+    dash4:renderMaintenance, dash5:renderQuality,
+    machines:renderMachines, sensors:renderSensors,
+    logs:renderLogs, alerts:renderAlertsPage,
+    users:renderUsers, config:renderConfig
+  };
+  if(pages[id]) pages[id]();
+  else renderPlaceholder(id);
+}
+
+function showDenied() {
+  document.getElementById('content').innerHTML=`
+  <div class="access-denied fi">
+    <div class="access-denied-icon">🔒</div>
+    <div class="access-denied-title">Access Restricted</div>
+    <div class="access-denied-sub">Your role (${currentUser.role}) does not have permission<br>to access this module. Contact administrator.</div>
+  </div>`;
+}
+
+/* ══════════════════════════════════
+   CLOCK
+══════════════════════════════════ */
+function startClock() {
+  clearInterval(clockTimer);
+  function tick(){ document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-GB'); }
+  tick(); clockTimer=setInterval(tick,1000);
+}
+
+/* ══════════════════════════════════
+   CHARTS HELPERS
+══════════════════════════════════ */
+function destroyCharts() {
+  Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}});
+  charts={};
+}
+function mkLabels(n,interval=60000){
+  const l=[]; const now=Date.now();
+  for(let i=n-1;i>=0;i--) {
+    const d=new Date(now-i*interval);
+    l.push(d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'));
+  }
+  return l;
+}
+function mkData(base,noise,n){return Array.from({length:n},(_,i)=>+(base+Math.sin(i*0.4)*noise+(Math.random()-0.5)*noise*0.5).toFixed(2));}
+const CHART_DEFAULTS = {
+  responsive:true, maintainAspectRatio:false, animation:{duration:300},
+  plugins:{legend:{labels:{color:'#7a8db0',font:{family:'IBM Plex Mono',size:10},padding:12}}},
+  scales:{
+    x:{ticks:{color:'#3d4f72',font:{family:'IBM Plex Mono',size:9},maxTicksLimit:8},grid:{color:'rgba(255,255,255,0.04)'}},
+    y:{ticks:{color:'#3d4f72',font:{family:'IBM Plex Mono',size:9}},grid:{color:'rgba(255,255,255,0.04)'}}
+  }
+};
+function lineChart(id,labels,datasets){
+  const el=document.getElementById(id); if(!el)return;
+  charts[id]=new Chart(el.getContext('2d'),{type:'line',data:{labels,datasets},options:JSON.parse(JSON.stringify(CHART_DEFAULTS))});
+}
+function barChart(id,labels,datasets,extra={}){
+  const el=document.getElementById(id); if(!el)return;
+  const opts=Object.assign(JSON.parse(JSON.stringify(CHART_DEFAULTS)),extra);
+  charts[id]=new Chart(el.getContext('2d'),{type:'bar',data:{labels,datasets},options:opts});
+}
+function doughnutChart(id,labels,data,colors){
+  const el=document.getElementById(id); if(!el)return;
+  charts[id]=new Chart(el.getContext('2d'),{type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',animation:{duration:600},
+      plugins:{legend:{position:'bottom',labels:{color:'#7a8db0',font:{family:'IBM Plex Mono',size:10},padding:10}}}}});
+}
+function drawGauge(id,val,max,color){
+  const c=document.getElementById(id); if(!c)return;
+  const ctx=c.getContext('2d'); const w=c.width,h=c.height,cx=w/2,cy=h/2,r=w*0.38;
+  const s=Math.PI*0.75, e=Math.PI*2.25, pct=Math.min(val/max,1);
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath();ctx.arc(cx,cy,r,s,e);ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=8;ctx.lineCap='round';ctx.stroke();
+  const g=ctx.createLinearGradient(0,0,w,h);
+  g.addColorStop(0,color+'80');g.addColorStop(1,color);
+  ctx.beginPath();ctx.arc(cx,cy,r,s,s+pct*(e-s));
+  ctx.strokeStyle=g;ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.shadowColor=color;ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+}
+
+/* ══════════════════════════════════
+   LIVE DATA
+══════════════════════════════════ */
+function startLive() {
+  clearInterval(liveTimer);
+  liveTimer = setInterval(()=>{
+    LIVE.temp += (Math.random()-0.49)*0.9; LIVE.temp=clamp(LIVE.temp,70,95);
+    LIVE.pres += (Math.random()-0.5)*0.12; LIVE.pres=clamp(LIVE.pres,2,8);
+    LIVE.vib  += (Math.random()-0.5)*0.18; LIVE.vib=clamp(LIVE.vib,0.5,5);
+    LIVE.curr += (Math.random()-0.5)*3.5;  LIVE.curr=clamp(LIVE.curr,100,185);
+    LIVE.eff  += (Math.random()-0.5)*0.5;  LIVE.eff=clamp(LIVE.eff,88,99);
+
+    updEl('kv-temp',LIVE.temp.toFixed(1));
+    updEl('kv-pres',LIVE.pres.toFixed(1));
+    updEl('kv-vib',LIVE.vib.toFixed(1));
+    updEl('kv-curr',Math.round(LIVE.curr).toString());
+    updEl('kv-eff',LIVE.eff.toFixed(1));
+    updEl('gv1',Math.round(LIVE.temp).toString());
+    updEl('gv2',LIVE.pres.toFixed(1));
+    updEl('gv3',LIVE.vib.toFixed(1));
+    updEl('gv4',Math.round(LIVE.curr).toString());
+
+    drawGauge('gc1',LIVE.temp,100,LIVE.temp>88?'#c0392b':'#e67e22');
+    drawGauge('gc2',LIVE.pres,10,'#40a0ff');
+    drawGauge('gc3',LIVE.vib,10,'#ffb300');
+    drawGauge('gc4',LIVE.curr,200,'#00c853');
+
+    // Update sensor page values
+    updEl('sv-temp',LIVE.temp.toFixed(1));
+    updEl('sv-pres',LIVE.pres.toFixed(1));
+    updEl('sv-vib',LIVE.vib.toFixed(1));
+    updEl('sv-curr',Math.round(LIVE.curr).toString());
+
+    // Push main chart
+    if(charts['main-chart']){
+      const ch=charts['main-chart'];
+      const now=new Date(); const lbl=now.getHours().toString().padStart(2,'0')+':'+now.getSeconds().toString().padStart(2,'0');
+      ch.data.labels.push(lbl);ch.data.labels.shift();
+      ch.data.datasets[0].data.push(+LIVE.temp.toFixed(2));ch.data.datasets[0].data.shift();
+      ch.data.datasets[1].data.push(+LIVE.pres.toFixed(2));ch.data.datasets[1].data.shift();
+      ch.update('none');
+    }
+
+    // Log feed injection
+    if(Math.random()<0.18){
+      const feed=document.getElementById('log-feed');
+      if(feed){
+        const logPool=[
+          {lv:'info',msg:'GET /api/v1/sensors → 200 OK (12ms)'},
+          {lv:'ok',msg:'Auto-sync cycle completed — 847 records'},
+          {lv:'warn',msg:'MCH-001 temp approaching 90°C threshold'},
+          {lv:'info',msg:'JWT heartbeat verified — session active'},
+          {lv:'err',msg:'MCH-003 vibration alarm: 8.9 mm/s'},
+          {lv:'ok',msg:'MCH-004 production cycle complete'},
+        ];
+        const l=logPool[Math.floor(Math.random()*logPool.length)];
+        const d=new Date(); const entry=document.createElement('div');
+        entry.className='log-item';
+        entry.innerHTML=`<div class="log-time">${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div><div class="log-lv lv-${l.lv}">${l.lv.toUpperCase()}</div><div class="log-msg">${l.msg}</div>`;
+        feed.insertBefore(entry,feed.firstChild);
+        if(feed.children.length>14)feed.removeChild(feed.lastChild);
+      }
+    }
+  },2000);
+}
+
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v));}
+function updEl(id,val){
+  const el=document.getElementById(id); if(!el)return;
+  if(el.textContent!==val){
+    el.textContent=val; el.classList.remove('flash');
+    void el.offsetWidth; el.classList.add('flash');
+  }
+}
+
+/* ══════════════════════════════════
+   PAGE: OPERATIONS DASHBOARD
+══════════════════════════════════ */
+function renderOps(){
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div class="kpi-row fi">
+    ${kpi('TEMPERATURE','red','kv-temp',LIVE.temp.toFixed(1),'°C','↑ +2.1°C','dn')}
+    ${kpi('PRESSURE','blue','kv-pres',LIVE.pres.toFixed(1),'bar','→ Stable','st')}
+    ${kpi('VIBRATION','amber','kv-vib',LIVE.vib.toFixed(1),'mm/s','↓ Nominal','up')}
+    ${kpi('LOAD CURRENT','green','kv-curr',Math.round(LIVE.curr),'A','↑ +8A','up')}
+    ${kpi('EFFICIENCY','gray','kv-eff',LIVE.eff.toFixed(1),'%','↑ +1.2%','up')}
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 320px;gap:14px;margin-bottom:18px;" class="fi fi1">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Temp & Pressure — Live 30min</div><div class="panel-act">EXPORT</div></div>
+      <div class="chart-wrap h220"><canvas id="main-chart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Live Sensor Gauges</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:4px">
+        ${gauge('gc1','gv1',Math.round(LIVE.temp),'°C','TEMP')}
+        ${gauge('gc2','gv2',LIVE.pres.toFixed(1),'bar','PRESS')}
+        ${gauge('gc3','gv3',LIVE.vib.toFixed(1),'mm/s','VIB')}
+        ${gauge('gc4','gv4',Math.round(LIVE.curr),'A','CURRENT')}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Machine Status</div><div class="panel-act">ALL</div></div>
+      ${MACHINES.map(m=>`
+      <div class="mach-item">
+        <div class="sdot ${m.status==='running'?'run':m.status==='idle'?'idle':'fault'}"></div>
+        <div style="flex:1">
+          <div class="mach-name">${m.name}</div>
+          <div class="mach-id">${m.id} · ${m.type}</div>
+        </div>
+        <div style="font-size:10px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;margin-right:8px">${m.temp}°</div>
+        <div class="stag ${m.status==='running'?'run':m.status==='idle'?'idle':'fault'}">${m.status.toUpperCase()}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;" class="fi fi2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">System Event Log</div><div class="panel-act">CLEAR</div></div>
+      <div id="log-feed" style="max-height:200px;overflow-y:auto">${buildInitLogs()}</div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Active Alerts</div></div>
+      <div class="al-item crit"><div class="al-title crit">⬡ MCH-003 FAULT</div><div class="al-desc">Vibration 8.9 mm/s — over limit</div><div class="al-time">14:32:18</div></div>
+      <div class="al-item warn"><div class="al-title warn">⚡ MCH-001 HIGH TEMP</div><div class="al-desc">87°C — approaching 90°C limit</div><div class="al-time">14:28:04</div></div>
+      <div class="al-item info-al"><div class="al-title info-al">ℹ MAINTENANCE DUE</div><div class="al-desc">MCH-005 service in 48h</div><div class="al-time">14:15:00</div></div>
+    </div>
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    const labels=mkLabels(30,60000);
+    lineChart('main-chart',labels,[
+      {label:'Temp (°C)',data:mkData(87,6,30),borderColor:'#c0392b',backgroundColor:'rgba(192,57,43,0.08)',borderWidth:2,pointRadius:0,fill:true,tension:0.4},
+      {label:'Pressure (bar)',data:mkData(4.3,1,30),borderColor:'#40a0ff',backgroundColor:'rgba(64,160,255,0.08)',borderWidth:2,pointRadius:0,fill:true,tension:0.4}
+    ]);
+    drawGauge('gc1',LIVE.temp,100,LIVE.temp>88?'#c0392b':'#e67e22');
+    drawGauge('gc2',LIVE.pres,10,'#40a0ff');
+    drawGauge('gc3',LIVE.vib,10,'#ffb300');
+    drawGauge('gc4',LIVE.curr,200,'#00c853');
+  });
+  startLive();
+}
+
+function kpi(label,color,id,val,unit,delta,dir){
+  return `<div class="kpi-card ${color}">
+    <div class="kpi-label">${label}</div>
+    <div class="kpi-value ${color}" id="${id}">${val}</div>
+    <div class="kpi-unit">${unit}</div>
+    <div class="kpi-delta ${dir}">${delta}</div>
+  </div>`;
+}
+function gauge(canvasId,valId,val,unit,name){
+  return `<div class="gauge-wrap">
+    <div class="gauge-pos" style="width:120px;height:120px">
+      <canvas id="${canvasId}" width="120" height="120"></canvas>
+      <div class="gauge-inner"><div class="gauge-val" id="${valId}">${val}</div><div class="gauge-unit">${unit}</div></div>
+    </div>
+    <div class="gauge-name">${name}</div>
+  </div>`;
+}
+function buildInitLogs(){
+  const pool=[
+    {lv:'ok',msg:'System startup complete — all services online'},
+    {lv:'info',msg:'GET /api/v1/sensors → 200 OK (8ms)'},
+    {lv:'warn',msg:'MCH-001 temp approaching 90°C threshold'},
+    {lv:'err',msg:'MCH-003 FAULT: vibration exceeded limit'},
+    {lv:'ok',msg:'JWT auth verified for ec_admin'},
+    {lv:'info',msg:'WebSocket heartbeat acknowledged'},
+  ];
+  return pool.map((l,i)=>{
+    const d=new Date(Date.now()-(i*45000));
+    return `<div class="log-item"><div class="log-time">${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div><div class="log-lv lv-${l.lv}">${l.lv.toUpperCase()}</div><div class="log-msg">${l.msg}</div></div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════
+   PAGE: ENERGY DASHBOARD
+══════════════════════════════════ */
+function renderEnergy(){
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div class="kpi-row fi">
+    ${kpi('TOTAL POWER','red','','124.8','kW','↑ +3.2 kW','dn')}
+    ${kpi('TODAY kWh','amber','','1,842','kWh','→ On target','st')}
+    ${kpi('PEAK DEMAND','blue','','148','kW','↓ -12kW vs yesterday','up')}
+    ${kpi('POWER FACTOR','green','','0.94','PF','↑ +0.02','up')}
+    ${kpi('CO₂ SAVED','gray','','2.4','tonnes','↑ vs last week','up')}
+  </div>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;" class="fi fi1">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Power Consumption — 24h</div><div class="panel-act">REPORT</div></div>
+      <div class="chart-wrap h220"><canvas id="en-chart1"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Consumption by Machine</div></div>
+      <div class="chart-wrap h220"><canvas id="en-chart2"></canvas></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;" class="fi fi2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Monthly kWh Trend</div></div>
+      <div class="chart-wrap h180"><canvas id="en-chart3"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Energy Budget vs Actual</div></div>
+      ${MACHINES.map((m,i)=>{
+        const pct=60+i*6; const budget=100;
+        const col=pct>90?'#c0392b':pct>75?'#ffb300':'#00c853';
+        return `<div class="prog-bar-wrap">
+          <div class="prog-labels">
+            <span class="prog-key">${m.id}</span>
+            <span class="prog-val-label" style="color:${col}">${pct}%</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${col};box-shadow:0 0 6px ${col}80"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    const hrs=Array.from({length:24},(_,i)=>i+':00');
+    lineChart('en-chart1',hrs,[
+      {label:'Active Power (kW)',data:mkData(120,15,24),borderColor:'#c0392b',backgroundColor:'rgba(192,57,43,0.08)',borderWidth:2,pointRadius:0,fill:true,tension:0.4},
+      {label:'Reactive (kVAR)',data:mkData(40,8,24),borderColor:'#7f8c8d',backgroundColor:'rgba(127,140,141,0.08)',borderWidth:2,pointRadius:0,fill:true,tension:0.4}
+    ]);
+    doughnutChart('en-chart2',MACHINES.map(m=>m.id),[32,18,12,24,14],['#c0392b','#7f8c8d','#40a0ff','#00c853','#ffb300']);
+    const months=['Jan','Feb','Mar','Apr','May','Jun'];
+    barChart('en-chart3',months,[{data:[38400,41200,39800,44100,42600,43800],backgroundColor:'rgba(192,57,43,0.35)',borderColor:'#c0392b',borderWidth:2,borderRadius:5}]);
+  });
+}
+
+/* ══════════════════════════════════
+   PAGE: ANALYTICS
+══════════════════════════════════ */
+function renderAnalytics(){
+  if(currentUser.role==='viewer'){ showDenied(); return; }
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;" class="fi">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Production Efficiency — 7 Days</div></div>
+      <div class="chart-wrap h220"><canvas id="an-eff"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Fault Distribution by Machine</div></div>
+      <div class="chart-wrap h220"><canvas id="an-fault"></canvas></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;" class="fi fi1">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">OEE Trend — 30 Days</div></div>
+      <div class="chart-wrap h200"><canvas id="an-oee"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Machine Uptime %</div></div>
+      ${MACHINES.map(m=>{
+        const pct=m.status==='fault'?72.1:m.status==='idle'?88.4:m.oee;
+        const col=pct>95?'#00c853':pct>85?'#ffb300':'#c0392b';
+        return `<div class="prog-bar-wrap">
+          <div class="prog-labels">
+            <span class="prog-key">${m.id}</span>
+            <span class="prog-val-label" style="color:${col}">${pct}%</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${col};box-shadow:0 0 8px ${col}60"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    barChart('an-eff',['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],[
+      {data:[93.2,91.8,95.4,88.6,94.1,92.7,94.7],
+       backgroundColor:'rgba(192,57,43,0.3)',borderColor:'#c0392b',borderWidth:2,borderRadius:6}
+    ],{scales:{y:{min:85}}});
+    doughnutChart('an-fault',MACHINES.map(m=>m.id),[3,1,8,0,1],['#c0392b','#ffb300','#c0392b','#00c853','#40a0ff']);
+    lineChart('an-oee',Array.from({length:30},(_,i)=>`D${i+1}`),[
+      {label:'OEE %',data:mkData(93,4,30),borderColor:'#00c853',backgroundColor:'rgba(0,200,83,0.07)',borderWidth:2,pointRadius:0,fill:true,tension:0.4}
+    ]);
+  });
+}
+
+/* ══════════════════════════════════
+   PAGE: MAINTENANCE
+══════════════════════════════════ */
+function renderMaintenance(){
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;" class="fi">
+    ${[
+      {label:'NEXT SERVICE',val:'48',unit:'hours',color:'amber'},
+      {label:'OVERDUE TASKS',val:'2',unit:'items',color:'red'},
+      {label:'COMPLETED MTD',val:'14',unit:'tasks',color:'green'},
+      {label:'MTBF',val:'1,240',unit:'hours',color:'gray'},
+      {label:'MTTR',val:'2.4',unit:'hours',color:'blue'},
+      {label:'PM COMPLIANCE',val:'91',unit:'%',color:'green'}
+    ].map(k=>kpi(k.label,k.color,'',k.val,k.unit,'','st')).join('')}
+  </div>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;" class="fi fi1">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Maintenance Schedule</div><div class="panel-act">ADD TASK</div></div>
+      <div style="overflow:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <thead><tr style="border-bottom:1px solid var(--border-gray)">
+            ${['Machine','Task','Due','Priority','Status'].map(h=>`<th style="padding:10px 12px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text-dim)">${h}</th>`).join('')}
+          </tr></thead>
+          <tbody>
+            ${[
+              ['MCH-003','Bearing Replacement','Today','CRITICAL','OVERDUE'],
+              ['MCH-001','Oil Change + Filter','2 days','HIGH','SCHEDULED'],
+              ['MCH-005','Calibration Check','3 days','MEDIUM','PENDING'],
+              ['MCH-002','Hydraulic Fluid','1 week','MEDIUM','PENDING'],
+              ['MCH-004','Belt Inspection','2 weeks','LOW','OPEN'],
+            ].map(r=>{
+              const sc=r[4]==='OVERDUE'?'crit':r[4]==='SCHEDULED'?'info-al':'warn';
+              return `<tr style="border-bottom:1px solid rgba(255,255,255,0.04)">
+                <td style="padding:10px 12px;font-family:'IBM Plex Mono',monospace;color:var(--text-primary)">${r[0]}</td>
+                <td style="padding:10px 12px;color:var(--text-secondary)">${r[1]}</td>
+                <td style="padding:10px 12px;font-family:'IBM Plex Mono',monospace;color:var(--text-dim)">${r[2]}</td>
+                <td style="padding:10px 12px"><span class="al-title ${r[3]==='CRITICAL'?'crit':r[3]==='HIGH'?'warn':'info-al'}" style="font-size:10px">${r[3]}</span></td>
+                <td style="padding:10px 12px"><span class="stag ${r[4]==='OVERDUE'?'fault':r[4]==='SCHEDULED'?'run':'idle'}">${r[4]}</span></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Predictive Health</div></div>
+      ${MACHINES.map(m=>{
+        const health=m.status==='fault'?28:m.status==='idle'?72:88+Math.random()*10;
+        const col=health>80?'#00c853':health>60?'#ffb300':'#c0392b';
+        return `<div class="prog-bar-wrap">
+          <div class="prog-labels">
+            <span class="prog-key">${m.id} — ${m.name.split(' ')[0]}</span>
+            <span class="prog-val-label" style="color:${col}">${health.toFixed(0)}%</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" style="width:${health}%;background:${col};box-shadow:0 0 8px ${col}60"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+/* ══════════════════════════════════
+   PAGE: QUALITY
+══════════════════════════════════ */
+function renderQuality(){
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div class="kpi-row fi">
+    ${kpi('DEFECT RATE','red','','0.8','%','↓ -0.2%','up')}
+    ${kpi('FIRST PASS YIELD','green','','98.4','%','↑ +0.6%','up')}
+    ${kpi('SCRAP COST','amber','','₹1,240','today','↓ -₹180','up')}
+    ${kpi('SPC VIOLATIONS','blue','','3','signals','→ Under review','st')}
+    ${kpi('BATCH PASS RATE','gray','','96.2','%','↑ vs last batch','up')}
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;" class="fi fi1">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Defect Trend — 14 Days</div></div>
+      <div class="chart-wrap h220"><canvas id="qc-def"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Defect Category Breakdown</div></div>
+      <div class="chart-wrap h220"><canvas id="qc-cat"></canvas></div>
+    </div>
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    lineChart('qc-def',Array.from({length:14},(_,i)=>`D${i+1}`),[
+      {label:'Defect Rate %',data:mkData(0.9,0.3,14),borderColor:'#c0392b',backgroundColor:'rgba(192,57,43,0.08)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#c0392b',fill:true,tension:0.3}
+    ]);
+    doughnutChart('qc-cat',['Dimensional','Surface','Assembly','Material','Other'],[34,22,18,15,11],['#c0392b','#ffb300','#40a0ff','#7f8c8d','#00c853']);
+  });
+}
+
+/* ══════════════════════════════════
+   PAGE: MACHINES
+══════════════════════════════════ */
+function renderMachines(){
+  const canEdit=currentUser.role!=='viewer';
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;" class="fi">
+  ${MACHINES.map(m=>`
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div>
+        <div style="font-family:'Cinzel',serif;font-size:14px;font-weight:700;margin-bottom:3px">${m.name}</div>
+        <div style="font-size:10px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;letter-spacing:2px">${m.id} · ${m.type}</div>
+      </div>
+      <div class="stag ${m.status==='running'?'run':m.status==='idle'?'idle':'fault'}">${m.status.toUpperCase()}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      ${[['TEMP',m.temp+'°C',m.temp>88?'#c0392b':'#00c853'],['PRESSURE',m.pres+' bar','#40a0ff'],['VIBRATION',m.vib+' mm/s','#ffb300'],['OEE',m.oee+'%',m.oee>90?'#00c853':m.oee>80?'#ffb300':'#c0392b'],['CYCLES',m.cycles.toLocaleString(),'#7f8c8d'],['STATUS',m.status.toUpperCase(),m.status==='running'?'#00c853':m.status==='idle'?'#ffb300':'#c0392b']].map(([k,v,col])=>`
+      <div style="background:var(--bg-panel);padding:9px 12px;border-radius:8px;border:1px solid var(--border-gray)">
+        <div style="font-size:9px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;letter-spacing:2px;margin-bottom:3px">${k}</div>
+        <div style="font-family:'Cinzel',serif;font-size:15px;font-weight:700;color:${col}">${v}</div>
+      </div>`).join('')}
+    </div>
+    ${canEdit?`<div style="display:flex;gap:8px">
+      <button style="flex:1;padding:9px;border-radius:7px;background:rgba(64,160,255,0.1);border:1px solid rgba(64,160,255,0.3);color:#40a0ff;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;cursor:pointer">DETAILS</button>
+      ${m.status!=='fault'?`<button style="flex:1;padding:9px;border-radius:7px;background:rgba(255,179,0,0.1);border:1px solid rgba(255,179,0,0.3);color:#ffb300;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;cursor:pointer">STOP</button>`:
+      `<button style="flex:1;padding:9px;border-radius:7px;background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.3);color:#00c853;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;cursor:pointer">RESET</button>`}
+    </div>`:`<div style="text-align:center;font-size:10px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;letter-spacing:2px;padding:4px">VIEW ONLY</div>`}
+  </div>`).join('')}
+  </div>`;
+}
+
+/* ══════════════════════════════════
+   PAGE: SENSORS
+══════════════════════════════════ */
+function renderSensors(){
+  const c=document.getElementById('content');
+  c.innerHTML=`
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;" class="fi">
+  ${[
+    {name:'TEMPERATURE — S01',id:'sv-temp',val:LIVE.temp.toFixed(1),unit:'°C',color:'#c0392b',desc:'CNC Core Probe A'},
+    {name:'PRESSURE — S02',id:'sv-pres',val:LIVE.pres.toFixed(1),unit:'bar',color:'#40a0ff',desc:'Hydraulic Circuit 1'},
+    {name:'VIBRATION — S03',id:'sv-vib',val:LIVE.vib.toFixed(1),unit:'mm/s',color:'#ffb300',desc:'Bearing Monitor'},
+    {name:'LOAD CURRENT — S04',id:'sv-curr',val:Math.round(LIVE.curr),unit:'A',color:'#00c853',desc:'Motor Drive Bus'},
+    {name:'HUMIDITY — S05',id:'sv-hum',val:'38.4',unit:'%RH',color:'#a855f7',desc:'Panel Enclosure'},
+    {name:'FLOW RATE — S06',id:'sv-flow',val:'12.8',unit:'L/min',color:'#7f8c8d',desc:'Coolant Circuit'},
+  ].map(s=>`
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-ttl">${s.name}</div>
+      <div style="font-size:9px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace">${s.desc}</div>
+    </div>
+    <div style="text-align:center;padding:8px 0 16px">
+      <div style="font-family:'Cinzel',serif;font-size:44px;font-weight:900;color:${s.color};text-shadow:0 0 24px ${s.color}60;line-height:1" id="${s.id}">${s.val}</div>
+      <div style="font-size:13px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;margin-top:4px;letter-spacing:2px">${s.unit}</div>
+    </div>
+    <div class="chart-wrap" style="height:90px"><canvas id="sc-${s.id}"></canvas></div>
+  </div>`).join('')}
+  </div>`;
+
+  requestAnimationFrame(()=>{
+    [['sv-temp',87,5,'#c0392b'],['sv-pres',43,4,'#40a0ff'],['sv-vib',21,3,'#ffb300'],
+     ['sv-curr',142,10,'#00c853'],['sv-hum',38,2,'#a855f7'],['sv-flow',128,4,'#7f8c8d']
+    ].forEach(([id,base,noise,color])=>{
+      const el=document.getElementById('sc-'+id); if(!el)return;
+      charts[id]=new Chart(el.getContext('2d'),{
+        type:'line',data:{labels:mkLabels(20,30000),datasets:[{
+          data:mkData(base,noise,20),borderColor:color,
+          backgroundColor:color+'18',borderWidth:2,pointRadius:0,fill:true,tension:0.4}]},
+        options:{responsive:true,maintainAspectRatio:false,animation:{duration:200},
+          plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}}
+      });
+    });
+  });
+  startLive();
+}
+
+/* ══════════════════════════════════
+   PAGE: LOGS
+══════════════════════════════════ */
+function renderLogs(){
+  const pool=[
+    {lv:'info',msg:'GET /api/v1/sensors → 200 OK (12ms)'},
+    {lv:'ok',msg:'MCH-004 production cycle complete — 142 units'},
+    {lv:'warn',msg:'MCH-001 temperature approaching 90°C'},
+    {lv:'err',msg:'MCH-003 FAULT: vibration 8.9 mm/s exceeded limit'},
+    {lv:'ok',msg:'JWT auth verified — ec_admin session active'},
+    {lv:'info',msg:'Auto-sync completed — 847 records updated'},
+    {lv:'warn',msg:'Network latency spike detected — 240ms'},
+    {lv:'ok',msg:'Coolant flow nominal — 12.8 L/min'},
+    {lv:'info',msg:'WebSocket heartbeat acknowledged'},
+    {lv:'err',msg:'Pressure sensor S02 read timeout — retry ok'},
+    {lv:'ok',msg:'Maintenance alert cleared — MCH-002'},
+    {lv:'info',msg:'Dashboard data refreshed — 5s interval'},
+  ];
+  const rows=Array.from({length:40},()=>{
+    const l=pool[Math.floor(Math.random()*pool.length)];
+    const d=new Date(Date.now()-Math.random()*3600000);
+    return {...l,time:d.toLocaleTimeString('en-GB')};
+  }).sort((a,b)=>b.time.localeCompare(a.time));
+
+  document.getElementById('content').innerHTML=`
+  <div class="panel fi" style="max-height:calc(100vh - 140px)">
+    <div class="panel-hdr">
+      <div class="panel-ttl">System Event Log — ${rows.length} entries</div>
+      <div style="display:flex;gap:8px"><div class="panel-act">FILTER</div><div class="panel-act">EXPORT CSV</div></div>
+    </div>
+    <div style="overflow-y:auto;max-height:calc(100vh - 230px)">
+      ${rows.map(r=>`<div class="log-item"><div class="log-time">${r.time}</div><div class="log-lv lv-${r.lv}">${r.lv.toUpperCase()}</div><div class="log-msg">${r.msg}</div></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ══════════════════════════════════
+   PAGE: ALERTS
+══════════════════════════════════ */
+function renderAlertsPage(){
+  document.getElementById('content').innerHTML=`
+  <div style="display:grid;gap:10px" class="fi">
+    <div class="al-item crit"><div class="al-title crit">⬡ CRITICAL — MCH-003 FAULT</div><div class="al-desc">Vibration level 8.9 mm/s — threshold exceeded (7.5 limit). Immediate shutdown recommended.</div><div class="al-time">14:32:18 · Stamping Press Line C · Auto-detected via sensor S03</div></div>
+    <div class="al-item warn"><div class="al-title warn">⚡ WARNING — MCH-001 HIGH TEMPERATURE</div><div class="al-desc">Core temperature at 87°C. Approaching 90°C critical limit. Monitor closely.</div><div class="al-time">14:28:04 · CNC Machining Center · Probe-A reading</div></div>
+    <div class="al-item info-al"><div class="al-title info-al">ℹ INFO — MAINTENANCE SCHEDULED MCH-005</div><div class="al-desc">Predictive service due in 48 hours based on cycle count analysis (22,100 cycles).</div><div class="al-time">14:15:00 · Assembly Robot Arm · Predictive engine alert</div></div>
+    <div class="al-item warn"><div class="al-title warn">⚡ WARNING — NETWORK LATENCY</div><div class="al-desc">MQTT gateway latency spike: 240ms (normal: <50ms). Packet loss: 2.4%.</div><div class="al-time">13:55:12 · Network Gateway · Auto-detected</div></div>
+    <div class="al-item info-al"><div class="al-title info-al">ℹ INFO — BATCH COMPLETE</div><div class="al-desc">Production batch #1284 completed. 847/860 units passed QC (98.5% yield).</div><div class="al-time">13:40:00 · Production Line · Batch controller</div></div>
+  </div>`;
+}
+
+/* ══════════════════════════════════
+   PAGE: USERS (Admin only)
+══════════════════════════════════ */
+function renderUsers(){
+  if(currentUser.role!=='admin'){ showDenied(); return; }
+  document.getElementById('content').innerHTML=`
+  <div class="panel fi">
+    <div class="panel-hdr">
+      <div class="panel-ttl">User Management — ${USERS.length} Users</div>
+      <div class="panel-act">+ ADD USER</div>
+    </div>
+    <table style="width:100%;border-collapse:collapse">
+      <thead><tr style="border-bottom:1px solid var(--border-gray)">
+        ${['#','Name','Username','Role','Department','Last Login','Status','Actions'].map(h=>`<th style="padding:10px 14px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text-dim)">${h}</th>`).join('')}
+      </tr></thead>
+      <tbody>
+        ${USERS.map((u,i)=>`<tr style="border-bottom:1px solid rgba(255,255,255,0.04)">
+          <td style="padding:12px 14px;font-family:'IBM Plex Mono',monospace;color:var(--text-dim)">${i+1}</td>
+          <td style="padding:12px 14px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="user-avatar avatar-${u.role}" style="width:30px;height:30px;font-size:12px">${u.avatar}</div>
+              <span style="font-size:13px;font-weight:600">${u.name}</span>
+            </div>
+          </td>
+          <td style="padding:12px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text-secondary)">${u.username}</td>
+          <td style="padding:12px 14px"><span class="user-hint-role role-${u.role}-tag">${u.role.toUpperCase()}</span></td>
+          <td style="padding:12px 14px;font-size:12px;color:var(--text-secondary)">${u.dept}</td>
+          <td style="padding:12px 14px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim)">Today, ${new Date(Date.now()-Math.random()*3600000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</td>
+          <td style="padding:12px 14px"><span class="stag run">ACTIVE</span></td>
+          <td style="padding:12px 14px">
+            <div style="display:flex;gap:6px">
+              <button style="padding:5px 12px;border-radius:5px;background:rgba(64,160,255,0.1);border:1px solid rgba(64,160,255,0.3);color:#40a0ff;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1px;cursor:pointer">EDIT</button>
+              ${u.username!==currentUser.username?`<button style="padding:5px 12px;border-radius:5px;background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.3);color:#c0392b;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1px;cursor:pointer">REMOVE</button>`:''}
+            </div>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+/* ══════════════════════════════════
+   PAGE: CONFIG
+══════════════════════════════════ */
+function renderConfig(){
+  if(currentUser.role!=='admin'){ showDenied(); return; }
+  document.getElementById('content').innerHTML=`
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;" class="fi">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">System Configuration</div><div class="panel-act">SAVE</div></div>
+      ${[['API Endpoint','/api/v1'],['WebSocket URL','wss://mqtt.ellcrafts.io'],['Sync Interval','5 seconds'],['Alert Threshold','90°C / 7.5mm/s'],['JWT Expiry','24 hours'],['BCrypt Rounds','12']].map(([k,v])=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <span style="font-size:12px;color:var(--text-secondary)">${k}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ec-red)">${v}</span>
+      </div>`).join('')}
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-ttl">Database Schema</div></div>
+      <pre style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#7a8db0;line-height:1.8;overflow:auto">
+<span style="color:#c0392b">TABLE</span> users (
+  id          INT AUTO_INCREMENT PK,
+  username    VARCHAR(50) UNIQUE,
+  password_hash VARCHAR(255),
+  role        ENUM('admin','operator','viewer'),
+  dept        VARCHAR(100),
+  last_login  TIMESTAMP,
+  created_at  TIMESTAMP DEFAULT NOW()
+);
+
+<span style="color:#c0392b">TABLE</span> machine_logs (
+  log_id      INT AUTO_INCREMENT PK,
+  machine_id  VARCHAR(20),
+  temperature DECIMAL(5,2),
+  pressure    DECIMAL(5,2),
+  vibration   FLOAT,
+  current_a   FLOAT,
+  timestamp   TIMESTAMP DEFAULT NOW()
+);</pre>
+    </div>
+  </div>`;
+}
+
+function renderPlaceholder(id){
+  document.getElementById('content').innerHTML=`
+  <div class="panel fi" style="text-align:center;padding:80px 40px">
+    <div style="font-size:48px;opacity:0.2;margin-bottom:16px">⊙</div>
+    <div style="font-family:'Cinzel',serif;font-size:16px;letter-spacing:4px;color:var(--text-secondary)">${id.toUpperCase()} MODULE</div>
+    <div style="font-size:11px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;margin-top:8px;letter-spacing:2px">In development — Coming in v3.2</div>
+  </div>`;
+}
+
+/* ══════════════════════════════════
+   MODALS
+══════════════════════════════════ */
+function openAlerts(){ document.getElementById('modal-bg').classList.add('open'); }
+function closeAlerts(){ document.getElementById('modal-bg').classList.remove('open'); }
+function closeModal(e){ if(e.target===e.currentTarget) closeAlerts(); }
+</script>
+</body>
+</html>
